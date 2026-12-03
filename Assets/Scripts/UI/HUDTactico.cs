@@ -8,7 +8,7 @@ using UnityEngine.UI;
 ///   * Arriba a la izquierda: barra de vida (SaludJugador) y destello rojo al recibir daño.
 ///   * Arriba al centro: estado de detección según la RedTactica (OCULTO / TE BUSCAN / DETECTADO).
 ///   * Arriba a la derecha: granadas y barra de recarga (LanzadorGranadas).
-///   * Izquierda: avisos breves ("Un dron te ha detectado", "Fuego amigo: duende eliminado"...).
+///   * Izquierda: avisos breves ("Un dron te ha detectado", "Arácnido eliminado"...).
 /// El tiempo y las monedas del GameManager siguen abajo, como antes.
 ///
 /// Cualquier script puede mostrar un aviso con  HUDTactico.Mensaje("texto", color).

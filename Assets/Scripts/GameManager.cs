@@ -7,8 +7,8 @@ public class GameManager : MonoBehaviour
 {
     // --- CONFIGURACIÓN ---
     [Header("Configuración del Nivel")]
-    public float tiempoLimite = 480f; // 8 minutos en segundos
-    public int monedasParaGanar = 7;
+    public float tiempoLimite = 420f; // 7 minutos en segundos
+    public int monedasParaGanar = 10;
     public int monedasTotalesEnMapa = 10;
     public string nombreEscenaMenu = "MainMenu"; // Nombre de la escena del menú principal
 
@@ -26,6 +26,22 @@ public class GameManager : MonoBehaviour
     public GameObject panelPerdiste;
     public TextMeshProUGUI textoPuntajeFinal; // El texto dentro del panel para mostrar el score
     public GameObject panelOpciones;
+
+    [Header("Panel de pausa / fin de partida (opcional)")]
+    [Tooltip("Título del panel: PAUSA, ¡MISIÓN CUMPLIDA! o MISIÓN FALLIDA. Lo rellena  Solar Adventure > Menú > Aplicar estilo a la pausa y el HUD.")]
+    public TextMeshProUGUI textoTituloPanel;
+    [Tooltip("Línea bajo el título: resumen en pausa, puntaje al ganar o motivo al perder.")]
+    public TextMeshProUGUI textoInfoPanel;
+    [Tooltip("Botón Continuar: solo se muestra en la pausa.")]
+    public GameObject botonContinuar;
+    [Tooltip("Tarjeta del panel: se acorta cuando no está el botón Continuar (victoria/derrota).")]
+    public RectTransform tarjetaPanel;
+    public float altoTarjetaPausa = 700f;
+    public float altoTarjetaFinal = 590f;
+    [Tooltip("Muestra las monedas como '3 / 10' (para cuando hay un icono de moneda al lado).")]
+    public bool monedasCompactas = false;
+    [Tooltip("Fondo del indicador de tiempo: se vuelve rojo cuando quedan menos de 30 s.")]
+    public UnityEngine.UI.Image fondoTiempo;
 
     // --- VARIABLES INTERNAS ---
     private float tiempoRestante;
@@ -81,6 +97,12 @@ public class GameManager : MonoBehaviour
         juegoPausado = !juegoPausado;
 
         // Mostramos u ocultamos el panel de botones
+        if (juegoPausado)
+        {
+            int t = Mathf.FloorToInt(tiempoRestante);
+            PrepararPanel("PAUSA", new Color(0.5f, 0.9f, 1f),
+                "Monedas " + monedasActuales + " / " + monedasParaGanar + "     ·     Tiempo " + string.Format("{0:00}:{1:00}", t / 60, t % 60), true);
+        }
         panelOpciones.SetActive(juegoPausado);
 
         // Congelamos o descongelamos el tiempo (Física y Animaciones)
@@ -162,7 +184,21 @@ public class GameManager : MonoBehaviour
         TerminarJuego(true);
         // Puntaje = puntos por moneda + puntos por cada segundo de oxígeno sobrante
         int puntaje = monedasActuales * puntosPorMoneda + Mathf.FloorToInt(tiempoRestante) * puntosPorSegundo;
-        textoPuntajeFinal.text = "Puntaje: " + puntaje;
+        if (textoPuntajeFinal != null) textoPuntajeFinal.text = "Puntaje: " + puntaje;
+        PrepararPanel("¡MISIÓN CUMPLIDA!", new Color(0.45f, 1f, 0.55f), "Puntaje: " + puntaje, false);
+    }
+
+    // Título, línea de información y botón Continuar del panel (solo si el panel tiene el estilo nuevo).
+    void PrepararPanel(string titulo, Color color, string info, bool pausa)
+    {
+        if (textoTituloPanel != null)
+        {
+            textoTituloPanel.text = titulo;
+            textoTituloPanel.color = color;
+        }
+        if (textoInfoPanel != null) textoInfoPanel.text = info;
+        if (botonContinuar != null) botonContinuar.SetActive(pausa);
+        if (tarjetaPanel != null) tarjetaPanel.sizeDelta = new Vector2(tarjetaPanel.sizeDelta.x, pausa ? altoTarjetaPausa : altoTarjetaFinal);
     }
 
     private string motivoDerrota = "se acabó el tiempo";
@@ -178,6 +214,8 @@ public class GameManager : MonoBehaviour
     public void GameOver()
     {
         TerminarJuego(false);
+        string motivo = string.IsNullOrEmpty(motivoDerrota) ? "" : char.ToUpper(motivoDerrota[0]) + motivoDerrota.Substring(1);
+        PrepararPanel("MISIÓN FALLIDA", new Color(1f, 0.55f, 0.5f), motivo + ".", false);
         Debug.Log("Game Over: " + motivoDerrota + ".");
     }
 
@@ -202,7 +240,10 @@ public class GameManager : MonoBehaviour
 
     void ActualizarHUD()
     {
-        textoMonedas.text = "Monedas: " + monedasActuales + " / " + monedasTotalesEnMapa;
+        if (textoMonedas == null) return;
+        textoMonedas.text = monedasCompactas
+            ? monedasActuales + "<size=70%><color=#FFFFFFAA> / " + monedasTotalesEnMapa + "</color></size>"
+            : "Monedas: " + monedasActuales + " / " + monedasTotalesEnMapa;
     }
 
     private int segundoMostrado = -1;
@@ -220,6 +261,10 @@ public class GameManager : MonoBehaviour
         textoTiempo.text = string.Format("{0:00}:{1:00}", minutos, segundos);
 
         // Opcional: Ponerlo rojo si queda poco tiempo
-        if (tiempoRestante < 30) textoTiempo.color = Color.red;
+        if (tiempoRestante < 30)
+        {
+            textoTiempo.color = Color.red;
+            if (fondoTiempo != null) fondoTiempo.color = new Color(1f, 0.35f, 0.3f, 1f);
+        }
     }
 }

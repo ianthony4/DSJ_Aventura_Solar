@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// Menú principal con tres destinos: selección de planetas, opciones y créditos.
+/// Menú principal con cuatro destinos: selección de planetas, controles, opciones y créditos.
 ///
 /// COMPATIBILIDAD: los campos públicos y los métodos MostrarMenuPrincipal / MostrarSeleccionNivel / MostrarCreditos /
 /// SalirDelJuego conservan su nombre, así que los botones que ya tienes conectados por OnClick siguen funcionando.
@@ -20,6 +20,7 @@ using UnityEngine.UI;
 ///   * Los botones se pueden conectar SOLOS arrastrándolos a los campos de "Botones". No los conectes además por
 ///     OnClick, o se ejecutarán dos veces.
 ///   * Al entrar restaura Time.timeScale, audio y cursor (por si se llega desde la pausa).
+///   * Panel de controles (teclas y ratón). Lo crea el menú  Solar Adventure > Menú > Agregar pantalla de Controles.
 /// </summary>
 public class MainMenuController : MonoBehaviour
 {
@@ -29,12 +30,15 @@ public class MainMenuController : MonoBehaviour
     public GameObject panelCreditos;
     [Tooltip("Panel de opciones (nuevo, opcional).")]
     public GameObject panelOpciones;
+    [Tooltip("Panel con la lista de controles (opcional).")]
+    public GameObject panelControles;
 
     [Header("Foco inicial (teclado / mando)")]
     public Selectable focoMenuPrincipal;
     public Selectable focoSeleccionNivel;
     public Selectable focoOpciones;
     public Selectable focoCreditos;
+    public Selectable focoControles;
 
     [Header("Transición")]
     [Tooltip("Duración del fundido entre paneles (0 = sin fundido).")]
@@ -44,6 +48,7 @@ public class MainMenuController : MonoBehaviour
     public Button botonJugar;
     public Button botonOpciones;
     public Button botonCreditos;
+    public Button botonControles;
     public Button botonSalir;
     [Tooltip("Todos los botones 'Volver': regresan al menú principal.")]
     public Button[] botonesVolver;
@@ -139,6 +144,12 @@ public class MainMenuController : MonoBehaviour
         MostrarPanel(panelOpciones, focoOpciones);
     }
 
+    public void MostrarControles()
+    {
+        Debug.Log("Mostrando controles");
+        MostrarPanel(panelControles, focoControles);
+    }
+
     public void MostrarCreditos()
     {
         Debug.Log("Mostrando creditos");
@@ -190,6 +201,7 @@ public class MainMenuController : MonoBehaviour
         ActivarSiExiste(panelSeleccionNivel, destino);
         ActivarSiExiste(panelOpciones, destino);
         ActivarSiExiste(panelCreditos, destino);
+        ActivarSiExiste(panelControles, destino);
     }
 
     private static void ActivarSiExiste(GameObject panel, GameObject destino)
@@ -245,6 +257,7 @@ public class MainMenuController : MonoBehaviour
         if (botonJugar != null) botonJugar.onClick.AddListener(MostrarSeleccionNivel);
         if (botonOpciones != null) botonOpciones.onClick.AddListener(MostrarOpciones);
         if (botonCreditos != null) botonCreditos.onClick.AddListener(MostrarCreditos);
+        if (botonControles != null) botonControles.onClick.AddListener(MostrarControles);
         if (botonSalir != null) botonSalir.onClick.AddListener(SalirDelJuego);
 
         if (botonesVolver != null)
