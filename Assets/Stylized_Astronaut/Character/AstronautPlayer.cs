@@ -24,6 +24,9 @@ namespace AstronautPlayer
         [Tooltip("Rapidez con la que el astronauta gira hacia su dirección de marcha (más alto = más rápido).")]
         public float suavizadoGiro = 14f;
 
+        // Lo cambia el PropulsorJugador (Shift izquierdo): 2 = doble velocidad mientras dura el propulsor.
+        [System.NonSerialized] public float multiplicadorVelocidad = 1f;
+
         private AstronautThirdPersonCamera.AstronautThirdPersonCamera camara;
 
         void Start()
@@ -61,7 +64,8 @@ namespace AstronautPlayer
             // --- Movimiento y salto (solo con los pies en el suelo, como antes) ---
             if (controller.isGrounded)
             {
-                moveDirection = relativo ? deseada * speed : transform.forward * avance * speed;
+                float velocidad = speed * multiplicadorVelocidad;
+                moveDirection = relativo ? deseada * velocidad : transform.forward * avance * velocidad;
 
                 if (Input.GetKeyDown(KeyCode.Space))
                 {
