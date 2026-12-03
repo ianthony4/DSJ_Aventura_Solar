@@ -247,6 +247,12 @@ public class MortarProjectile : MonoBehaviour
         Destroy(gameObject);
     }
 
+    // Motivo que se muestra en la pantalla de derrota si la explosión mata al jugador.
+    private string MotivoExplosion()
+    {
+        return fromPlayer ? "te alcanzó tu propia granada" : "te alcanzó un disparo de mortero";
+    }
+
     private bool ApplyBlastDamage(Vector3 point, float radius, float amount)
     {
         Collider[] colliders = Physics.OverlapSphere(point, radius, damageMask, QueryTriggerInteraction.Ignore);
@@ -264,7 +270,9 @@ public class MortarProjectile : MonoBehaviour
                 // Un objetivo con varios colliders solo recibe el daño una vez.
                 if (alreadyDamaged.Add(target))
                 {
-                    target.TakeDamage(amount);
+                    SaludJugador jugador = target as SaludJugador;
+                    if (jugador != null) jugador.TakeDamage(amount, MotivoExplosion());
+                    else target.TakeDamage(amount);
                     anyHit = true;
                 }
             }
@@ -280,7 +288,7 @@ public class MortarProjectile : MonoBehaviour
             anyHit = true;
             if (GameManager.instancia != null)
             {
-                GameManager.instancia.GameOver("te alcanzó una explosión de mortero (el jugador no tiene SaludJugador)");
+                GameManager.instancia.GameOver(MotivoExplosion());
             }
             else
             {

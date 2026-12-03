@@ -75,7 +75,7 @@ public partial class AIMob
         if (predictor == null) predictor = PredictorJugador.Instancia;
 
         GrafoWaypoints grafo = GrafoWaypoints.Actual;
-        if (grafo != null) nodoActual = grafo.MasCercano(transform.position);
+        if (grafo != null) nodoActual = grafo.MasCercanoAlcanzable(transform.position);
     }
 
     private Vector3 UpdateTactico(float dt)
@@ -155,7 +155,7 @@ public partial class AIMob
             return Wander(dt) * factorVelocidadPatrulla; // sin grafo: deambula como el duende clásico
         }
 
-        if (nodoActual == null) nodoActual = grafo.MasCercano(transform.position);
+        if (nodoActual == null) nodoActual = grafo.MasCercanoAlcanzable(transform.position);
         if (nodoActual == null) return Brake();
 
         tiempoHaciaNodo += dt;
@@ -176,7 +176,7 @@ public partial class AIMob
         currentState = State.PATROL;
         RedTactica.RetirarPerseguidor(this);
         GrafoWaypoints grafo = GrafoWaypoints.Actual;
-        nodoActual = grafo != null ? grafo.MasCercano(transform.position) : null;
+        nodoActual = grafo != null ? grafo.MasCercanoAlcanzable(transform.position) : null;
         nodoAnterior = null;
         tiempoHaciaNodo = 0f;
         rutaTactica.Reset();
@@ -250,6 +250,12 @@ public partial class AIMob
         if (grafo == null) return;
 
         grafo.NodosEnRadio(puntoInvestigar, radioBusqueda, auxiliarNodos);
+        // Solo waypoints a los que puede llegar andando (no los de otra meseta o valle).
+        WaypointNode miNodo = grafo.MasCercanoAlcanzable(transform.position);
+        for (int i = auxiliarNodos.Count - 1; i >= 0; i--)
+        {
+            if (!grafo.MismaZona(miNodo, auxiliarNodos[i])) auxiliarNodos.RemoveAt(i);
+        }
         Vector3 dirHuida = extra.sqrMagnitude > 0.01f ? extra.normalized : Vector3.zero;
         Vector3 centro = puntoInvestigar;
         auxiliarNodos.Sort((a, b) => PuntajeBusqueda(a, centro, dirHuida).CompareTo(PuntajeBusqueda(b, centro, dirHuida)));
@@ -304,7 +310,7 @@ public partial class AIMob
             // Siguiente waypoint a revisar: la ruta entre waypoints la calcula NUESTRO A* sobre el grafo.
             WaypointNode meta = pendientesBusqueda[0];
             pendientesBusqueda.RemoveAt(0);
-            WaypointNode inicio = grafo.MasCercano(transform.position);
+            WaypointNode inicio = grafo.MasCercanoAlcanzable(transform.position);
             if (!grafo.BuscarRuta(inicio, meta, rutaGrafo))
             {
                 rutaGrafo.Clear();

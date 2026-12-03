@@ -11,6 +11,16 @@ public partial class AIMob
         // El mortero dibuja todo en OnDrawGizmosSelected (selecciónalo en la jerarquía para verlo).
         if (mode == BehaviorMode.MORTAR) return;
 
+        if (mode == BehaviorMode.ENJAMBRE)
+        {
+            Camera camaraEnjambre = Camera.current;
+            if (camaraEnjambre == null || (camaraEnjambre.transform.position - transform.position).sqrMagnitude < 120f * 120f)
+            {
+                DrawEnjambreGizmos();
+            }
+            return;
+        }
+
         if (mode == BehaviorMode.TACTICO)
         {
             // Solo si la cámara de la Scene/Game está a menos de 120 m (con muchos enemigos, dibujarlos todos frena el Editor).
@@ -106,6 +116,82 @@ public partial class AIMob
         else if (currentState == State.SEARCH) texto = "BUSCA " + Mathf.CeilToInt(duracionBusqueda - tiempoBusqueda) + "s";
         Handles.Label(transform.position + Vector3.up * 2.6f, texto);
 #endif
+    }
+
+    // Enjambre: radios de vecindad y separación, líneas a los vecinos y una flecha por fuerza del flocking.
+    //   rojo = separación · azul = alineación · verde = cohesión · blanco = objetivo · naranja = contención
+    private void DrawEnjambreGizmos()
+    {
+        Color colorEstado;
+        switch (currentState)
+        {
+            case State.SEEK: colorEstado = new Color(1f, 0.15f, 0.1f, 0.9f); break;
+            case State.SEARCH: colorEstado = new Color(1f, 0.75f, 0.1f, 0.9f); break;
+            case State.HUIR: colorEstado = new Color(1f, 0.4f, 1f, 0.9f); break;
+            default: colorEstado = new Color(0.3f, 1f, 0.4f, 0.6f); break;
+        }
+
+        Vector3 centro = transform.position + Vector3.up * 0.3f;
+        DrawCircleXZ(centro, radioVecindad, new Color(colorEstado.r, colorEstado.g, colorEstado.b, 0.25f));
+        DrawCircleXZ(centro, radioSeparacion, new Color(1f, 0.3f, 0.3f, 0.5f));
+
+        if (!Application.isPlaying)
+        {
+            Percepcion.DibujarCono(transform.position + Vector3.up * alturaOjos, MiradaDuende, rangoVision, anguloVision, colorEstado);
+            return;
+        }
+
+        if (grupo != null)
+        {
+            Gizmos.color = new Color(1f, 1f, 1f, 0.2f);
+            float r2 = radioVecindad * radioVecindad;
+            for (int i = 0; i < grupo.miembros.Count; i++)
+            {
+                AIMob otro = grupo.miembros[i];
+                if (otro == null || otro == this) continue;
+                Vector3 d = otro.transform.position - transform.position;
+                d.y = 0f;
+                if (d.sqrMagnitude <= r2) Gizmos.DrawLine(centro, otro.transform.position + Vector3.up * 0.3f);
+            }
+        }
+
+        float escala = 2f / Mathf.Max(0.1f, maxForce);   // la fuerza máxima se dibuja como una flecha de 2 m
+        Vector3 arriba = centro + Vector3.up * 0.4f;
+        DibujarFuerza(arriba, fuerzaSeparacion * pesoSeparacion * escala, new Color(1f, 0.2f, 0.2f));
+        DibujarFuerza(arriba, fuerzaAlineacion * pesoAlineacion * escala, new Color(0.3f, 0.5f, 1f));
+        DibujarFuerza(arriba, fuerzaCohesion * pesoCohesion * escala, new Color(0.3f, 1f, 0.3f));
+        DibujarFuerza(arriba, fuerzaObjetivo * pesoObjetivo * escala, Color.white);
+        DibujarFuerza(arriba, fuerzaContencion * pesoContencion * escala, new Color(1f, 0.6f, 0.1f));
+
+        if (currentState == State.SEEK || currentState == State.SEARCH) rutaEnjambre.DrawGizmos(colorEstado);
+        if (currentState == State.SEARCH)
+        {
+            Gizmos.color = colorEstado;
+            Gizmos.DrawWireSphere(metaEnjambre, 1f);
+        }
+
+#if UNITY_EDITOR
+        string texto;
+        switch (currentState)
+        {
+            case State.SEEK: texto = "ATACA"; break;
+            case State.SEARCH: texto = "BUSCA"; break;
+            case State.HUIR: texto = "HUYE"; break;
+            default: texto = "PATRULLA"; break;
+        }
+        Handles.Label(transform.position + Vector3.up * 2f, texto + " · " + vecinosActuales + " vecinos");
+#endif
+    }
+
+    private static void DibujarFuerza(Vector3 desde, Vector3 vector, Color color)
+    {
+        if (vector.sqrMagnitude < 0.0025f) return;
+        Gizmos.color = color;
+        Vector3 hasta = desde + vector;
+        Gizmos.DrawLine(desde, hasta);
+        Vector3 atras = -vector.normalized * 0.3f;
+        Gizmos.DrawLine(hasta, hasta + Quaternion.Euler(0f, 30f, 0f) * atras);
+        Gizmos.DrawLine(hasta, hasta + Quaternion.Euler(0f, -30f, 0f) * atras);
     }
 
     private void OnDrawGizmosSelected()

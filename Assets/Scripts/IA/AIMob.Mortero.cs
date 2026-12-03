@@ -255,6 +255,9 @@ public partial class AIMob
             {
                 System.Collections.Generic.List<WaypointNode> enRadio = new System.Collections.Generic.List<WaypointNode>();
                 grafoPatrulla.NodosEnRadio(homePosition, radioPatrullaMortero, enRadio);
+                // Solo los de su zona: a los de otra meseta o valle no puede llegar.
+                WaypointNode nodoBase = grafoPatrulla.MasCercanoAlcanzable(homePosition);
+                enRadio.RemoveAll(w => !grafoPatrulla.MismaZona(nodoBase, w));
                 if (enRadio.Count > 0)
                 {
                     nodosPatrulla = enRadio.ToArray();
@@ -283,6 +286,8 @@ public partial class AIMob
 
         System.Collections.Generic.List<WaypointNode> cercanos = new System.Collections.Generic.List<WaypointNode>();
         grafo.NodosEnRadio(homePosition, radioNidosDelGrafo, cercanos);
+        WaypointNode nodoPropio = grafo.MasCercanoAlcanzable(homePosition);
+        cercanos.RemoveAll(w => !grafo.MismaZona(nodoPropio, w));
 
         for (int i = 0; i < cercanos.Count; i++) if (cercanos[i].candidatoNido) lista.Add(cercanos[i].transform);
         if (lista.Count < 3)

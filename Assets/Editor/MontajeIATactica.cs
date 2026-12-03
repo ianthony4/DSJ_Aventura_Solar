@@ -38,6 +38,7 @@ public static class MontajeIATactica
 
     private const float EspacioMinimoGrafo = 12f;
     private const int MaximoNodos = 2000;
+    private const int MinimoNodosZona = 5;      // las zonas conectadas más pequeñas que esto se descartan
 
     // ------------------------------------------------------------------ Montar todo
 
@@ -685,10 +686,12 @@ public static class MontajeIATactica
             }
         }
 
-        // 3) Quedarse con el componente conexo más grande (sin islas inalcanzables).
+        // 3) Agrupar en zonas conectadas. Las laderas empinadas parten el mapa en mesetas y valles: se conservan TODAS
+        //    las zonas con sitio para patrullar (antes solo la mayor, y medio mapa quedaba sin waypoints).
         int[] componente = new int[n];
         for (int i = 0; i < n; i++) componente[i] = -1;
-        int mejorComp = -1, mejorTam = 0, comp = 0;
+        int comp = 0, zonas = 0;
+        List<int> tamanos = new List<int>();
         for (int i = 0; i < n; i++)
         {
             if (componente[i] >= 0) continue;
@@ -702,9 +705,14 @@ public static class MontajeIATactica
                 tam++;
                 foreach (int b in vecinos[a]) if (componente[b] < 0) { componente[b] = comp; cola.Enqueue(b); }
             }
-            if (tam > mejorTam) { mejorTam = tam; mejorComp = comp; }
+            tamanos.Add(tam);
             comp++;
         }
+        // En mapas diminutos, donde ninguna zona llega al mínimo, se conserva al menos la mayor.
+        int mayor = 0;
+        foreach (int t in tamanos) mayor = Mathf.Max(mayor, t);
+        int minimoNodos = Mathf.Min(MinimoNodosZona, mayor);
+        foreach (int t in tamanos) if (t >= minimoNodos) zonas++;
 
         // 4) Crear los objetos.
         GameObject raiz = GameObject.Find(NombreGrafo);
@@ -724,7 +732,7 @@ public static class MontajeIATactica
         int contador = 0;
         for (int i = 0; i < n; i++)
         {
-            if (componente[i] != mejorComp) continue;
+            if (tamanos[componente[i]] < minimoNodos) continue;
             GameObject go = new GameObject("WP_" + contador.ToString("000"));
             go.transform.SetParent(raiz.transform, false);
             go.transform.position = puntos[i];
@@ -752,7 +760,10 @@ public static class MontajeIATactica
             }
         }
 
-        Debug.Log("IA táctica: grafo con " + nodos.Count + " waypoints (separación " + espacio.ToString("0.0") + " m, zona " +
+        raiz.GetComponent<GrafoWaypoints>().Indexar();   // el editor usa ya los nodos nuevos
+
+        Debug.Log("IA táctica: grafo con " + nodos.Count + " waypoints en " + zonas + " zona(s) conectadas (" + (n - nodos.Count) +
+                  " puntos sueltos descartados; separación " + espacio.ToString("0.0") + " m, zona " +
                   (maxX - minX).ToString("0") + " x " + (maxZ - minZ).ToString("0") + " m), " +
                   candidatos + " promontorios marcados como nidos.", raiz);
         Selection.activeGameObject = raiz;
@@ -1066,7 +1077,7 @@ public static class MontajeIATactica
 
         Item(Object.FindFirstObjectByType<ConfiguracionArtilleria>() != null, "ConfiguracionArtilleria en la escena (perfil del planeta)");
 
-        int morteros = 0, tacticos = 0;
+        int morteros = 0, tacticos = 0, aranias = 0;
         foreach (AIMob mob in Object.FindObjectsByType<AIMob>(FindObjectsSortMode.None))
         {
             if (mob.mode == AIMob.BehaviorMode.MORTAR)
@@ -1087,8 +1098,13 @@ public static class MontajeIATactica
                 if (mob.groundMask.value == 0) Item(false, "Duende '" + mob.name + "': Ground Mask vacío (verá a través de las colinas)");
                 if (mob.gameObject.layer != enemigo) Item(false, "Duende '" + mob.name + "': ponlo en la capa Enemigo (si no, granadas y fuego amigo no le afectan)");
             }
+            else if (mob.mode == AIMob.BehaviorMode.ENJAMBRE)
+            {
+                aranias++;
+                if (mob.groundMask.value == 0) Item(false, "Arácnido '" + mob.name + "': Ground Mask vacío (verá a través de las colinas)");
+            }
         }
-        sb.AppendLine("• Morteros: " + morteros + "   • Duendes tácticos: " + tacticos);
+        sb.AppendLine("• Morteros: " + morteros + "   • Duendes tácticos: " + tacticos + "   • Arácnidos de enjambre: " + aranias);
 
         int drones = Object.FindObjectsByType<DronObservador>(FindObjectsSortMode.None).Length;
         Item(drones > 0, "Dron observador: " + drones + " (paso 3)");

@@ -1,8 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// Salud del jugador (la nave). Es OPCIONAL: si el jugador no tiene este componente, una explosión de mortero
-/// que lo alcance llama directamente a GameManager.GameOver(), igual que ya hace el duende al tocarlo.
+/// Salud del jugador (el astronauta). Es OPCIONAL: si el jugador no tiene este componente, una explosión de mortero
+/// que lo alcance llama directamente a GameManager.GameOver(), igual que ya hace el arácnido al tocarlo.
 ///
 /// Se añade al mismo GameObject que lleva el tag "Player". Tras recibir daño hay un breve periodo de
 /// invulnerabilidad para que una andanada no te mate con dos impactos casi simultáneos.
@@ -33,24 +33,30 @@ public class SaludJugador : MonoBehaviour, IDamageable
 
     public void TakeDamage(float amount)
     {
+        TakeDamage(amount, "te quedaste sin salud");
+    }
+
+    /// <summary>Daño con su causa: si es el golpe mortal, 'motivo' se muestra en la pantalla de derrota.</summary>
+    public void TakeDamage(float amount, string motivo)
+    {
         if (muerto || amount <= 0f) return;
         if (Time.time < finInvulnerabilidad) return;
 
         saludActual = Mathf.Max(0f, saludActual - amount);
         finInvulnerabilidad = Time.time + segundosInvulnerable;
         if (Danado != null) Danado(amount);
-        Debug.Log("Nave alcanzada: -" + amount + " | salud " + saludActual + "/" + saludMaxima);
+        Debug.Log("Astronauta alcanzado: -" + amount + " | salud " + saludActual + "/" + saludMaxima);
 
         if (saludActual <= 0f)
         {
             muerto = true;
             if (GameManager.instancia != null)
             {
-                GameManager.instancia.GameOver("la salud de la nave llegó a 0");
+                GameManager.instancia.GameOver(motivo);
             }
             else
             {
-                Debug.Log("La nave fue destruida. Faltó el GameManager para lanzar GameOver.");
+                Debug.Log("El astronauta murió. Faltó el GameManager para lanzar GameOver.");
             }
         }
     }

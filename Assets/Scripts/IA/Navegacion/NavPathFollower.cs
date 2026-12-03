@@ -70,7 +70,7 @@ public class NavPathFollower
 
     private void Replan(Vector3 position, Vector3 destination)
     {
-        // Intervalo con ±25 % de variación: los enemigos no recalculan todos en el mismo fotograma.
+        // los enemigos no recalculan todos en el mismo fotograma.
         timer = repathInterval * Random.Range(0.75f, 1.25f);
         plannedDestination = destination;
         hasPath = false;
@@ -81,7 +81,7 @@ public class NavPathFollower
         cornerCount = path.GetCornersNonAlloc(corners);
         if (cornerCount == 0) return;
 
-        // La esquina 0 es la posición actual: se empieza por la 1.
+        //  se empieza por la 1.
         cornerIndex = cornerCount > 1 ? 1 : 0;
         hasPath = true;
     }

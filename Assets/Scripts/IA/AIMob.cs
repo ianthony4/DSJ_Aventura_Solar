@@ -6,11 +6,13 @@ using UnityEngine;
 ///   * MORTAR                              : artillería que patrulla nidos de tiro y bombardea con física predictiva.
 ///   * TACTICO                             : duende con percepción (cono de visión + raycast), pathfinding (NavMesh + A*),
 ///                                           flanqueo en escuadra y búsqueda de la última posición conocida.
+///   * ENJAMBRE                            : arácnido de un enjambre con flocking (separación, alineación, cohesión).
 ///
 /// El código está repartido en archivos parciales de la MISMA clase:
 ///   AIMob.cs          núcleo: movimiento con CharacterController, steering, salud
 ///   AIMob.Mortero.cs  máquina de estados y balística del mortero
 ///   AIMob.Tactico.cs  máquina de estados del duende táctico
+///   AIMob.Enjambre.cs flocking y máquina de estados del enjambre
 ///   AIMob.Gizmos.cs   dibujos de depuración en la vista Scene
 /// </summary>
 [RequireComponent(typeof(CharacterController))]
@@ -23,7 +25,8 @@ public partial class AIMob : MonoBehaviour, IDamageable
         WANDER_ONLY,
         COMBINED,
         MORTAR,     // Artillería: patrulla entre nidos de tiro y bombardea con puntería predictiva
-        TACTICO     // Duende táctico: patrulla por waypoints, ve, persigue en escuadra y busca
+        TACTICO,    // Duende táctico: patrulla por waypoints, ve, persigue en escuadra y busca
+        ENJAMBRE    // Arácnido de enjambre: flocking (separación, alineación, cohesión) con alarma compartida
     }
 
     public enum State
@@ -33,7 +36,8 @@ public partial class AIMob : MonoBehaviour, IDamageable
         PATROL,     // Mortero: va entre nidos / Táctico: recorre el grafo de waypoints
         ALERT,      // Mortero: detectó al jugador, apunta y mide su velocidad (aviso visible)
         ATTACK,     // Mortero: dispara la andanada con puntería predictiva
-        SEARCH      // Táctico: perdió al jugador y revisa su última posición y los waypoints cercanos
+        SEARCH,     // Táctico: perdió al jugador y revisa su última posición y los waypoints cercanos
+        HUIR        // Enjambre: una explosión cerca los dispersa
     }
 
     public enum NestPattern
@@ -130,6 +134,10 @@ public partial class AIMob : MonoBehaviour, IDamageable
         {
             InitTactico();
         }
+        else if (mode == BehaviorMode.ENJAMBRE)
+        {
+            InitEnjambre();
+        }
 
         IniciarSonidoMovimiento();
     }
@@ -178,6 +186,10 @@ public partial class AIMob : MonoBehaviour, IDamageable
         else if (mode == BehaviorMode.TACTICO)
         {
             acceleration = UpdateTactico(Time.deltaTime);
+        }
+        else if (mode == BehaviorMode.ENJAMBRE)
+        {
+            acceleration = UpdateEnjambre(Time.deltaTime);
         }
         else if (mode == BehaviorMode.SEEK_ONLY)
         {
@@ -234,7 +246,7 @@ public partial class AIMob : MonoBehaviour, IDamageable
         {
             RotateMortarBody(horizontalVelocity, Time.deltaTime);
         }
-        else if (mode == BehaviorMode.TACTICO)
+        else if (mode == BehaviorMode.TACTICO || mode == BehaviorMode.ENJAMBRE)
         {
             RotateTacticoBody(horizontalVelocity, Time.deltaTime);
         }
@@ -316,6 +328,11 @@ public partial class AIMob : MonoBehaviour, IDamageable
 
     private Vector3 Wander(float dt)
     {
+        return Wander(dt, maxSpeed);
+    }
+
+    private Vector3 Wander(float dt, float speed)
+    {
         currentWanderAngle += Random.Range(-wanderJitter, wanderJitter) * dt;
 
         Vector3 forward = new Vector3(velocity.x, 0, velocity.z).normalized;
@@ -329,7 +346,7 @@ public partial class AIMob : MonoBehaviour, IDamageable
 
         Vector3 target = circleCenter + displacement;
 
-        return Seek(target);
+        return Seek(target, speed);
     }
 
     // Frena hasta detenerse (el mortero dispara siempre desde parado).
@@ -357,16 +374,23 @@ public partial class AIMob : MonoBehaviour, IDamageable
 
     void OnControllerColliderHit(ControllerColliderHit hit)
     {
+        // El enjambre muerde (quita salud) en vez de atrapar de golpe: son muchos.
+        if (mode == BehaviorMode.ENJAMBRE)
+        {
+            if (hit.gameObject.CompareTag("Player")) Morder();
+            return;
+        }
+
         // Si tocamos al jugador mientras lo estamos buscando/persiguiendo
         if (hit.gameObject.CompareTag("Player") && currentState == State.SEEK && !muerto)
         {
             if (GameManager.instancia != null)
             {
-                GameManager.instancia.GameOver("un duende te atrapó (" + name + ")");
+                GameManager.instancia.GameOver("te atrapó un arácnido");
             }
             else
             {
-                Debug.Log("GOBLIN atrapó al jugador. Faltó el GameManager para lanzar GameOver.");
+                Debug.Log(name + " atrapó al jugador. Faltó el GameManager para lanzar GameOver.");
             }
         }
     }
@@ -374,11 +398,17 @@ public partial class AIMob : MonoBehaviour, IDamageable
     // Por si en el futuro se añade un trigger  para un hitbox más grande
     void OnTriggerEnter(Collider other)
     {
+        if (mode == BehaviorMode.ENJAMBRE)
+        {
+            if (other.CompareTag("Player")) Morder();
+            return;
+        }
+
         if (other.CompareTag("Player") && currentState == State.SEEK && !muerto)
         {
             if (GameManager.instancia != null)
             {
-                GameManager.instancia.GameOver("un duende te atrapó (" + name + ")");
+                GameManager.instancia.GameOver("te atrapó un arácnido");
             }
         }
     }
@@ -400,6 +430,7 @@ public partial class AIMob : MonoBehaviour, IDamageable
         {
             if (Danado != null) Danado(this);
             if (mode == BehaviorMode.TACTICO) AlRecibirDanioTactico();
+            else if (mode == BehaviorMode.ENJAMBRE) AlRecibirDanioEnjambre();
         }
     }
 
@@ -408,10 +439,11 @@ public partial class AIMob : MonoBehaviour, IDamageable
     {
         muerto = true;
         RedTactica.RetirarPerseguidor(this);
+        SalirDelEnjambre();
 
         bool porJugador = MortarProjectile.ExplosionActualEsDelJugador;
-        string quien = mode == BehaviorMode.MORTAR ? "Mortero destruido" : "Duende eliminado";
-        if (!porJugador && mode != BehaviorMode.MORTAR) quien = "Fuego amigo: el mortero eliminó a un duende";
+        string quien = mode == BehaviorMode.MORTAR ? "Mortero destruido" : "Arácnido eliminado";
+        if (!porJugador && mode != BehaviorMode.MORTAR) quien = "Fuego amigo: el mortero eliminó a un arácnido";
         HUDTactico.Mensaje(quien, new Color(0.4f, 1f, 0.5f));
         if (Murio != null) Murio(this);
 
@@ -451,6 +483,7 @@ public partial class AIMob : MonoBehaviour, IDamageable
     void OnDestroy()
     {
         RedTactica.RetirarPerseguidor(this);
+        SalirDelEnjambre();
     }
 
     #endregion

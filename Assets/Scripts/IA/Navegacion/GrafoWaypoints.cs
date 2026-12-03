@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 
 /// <summary>
 /// Grafo de waypoints con búsqueda A* propia (f(n) = g(n) + h(n)).
@@ -9,6 +10,9 @@ using UnityEngine;
 ///     (cientos de nodos), así que A* es barato y además podemos cambiar el costo de las aristas en tiempo real
 ///     (los cráteres encarecen las zonas bombardeadas).
 ///   * El NavMesh resuelve el detalle "cómo ir de un nodo al siguiente" esquivando rocas.
+///
+/// El grafo puede tener VARIAS ZONAS sin conexión entre sí (mesetas o valles separados por laderas que el NavMesh no
+/// permite subir). Cada nodo sabe su zona: los enemigos de tierra solo usan los nodos de la zona en la que están.
 ///
 /// Los nodos son los WaypointNode hijos de este objeto. Se crea con el menú
 /// Solar Adventure > IA Táctica > 2 · Generar grafo de waypoints.
@@ -33,10 +37,13 @@ public class GrafoWaypoints : MonoBehaviour
     private int[] marcaAbierto;
     private int[] marcaCerrado;
     private int sello;
+    private int[] zona;                       // zona conectada de cada nodo
+    private NavMeshPath rutaPrueba;
     // Lista abierta de A*: montículo binario (mínimo arriba) con entradas repetidas; las viejas se descartan al sacarlas.
     private readonly List<int> heapIdx = new List<int>();
     private readonly List<float> heapF = new List<float>();
     private readonly List<WaypointNode> candidatosZona = new List<WaypointNode>();
+    private readonly List<int> zonasProbadas = new List<int>();
 
     /// <summary>Grafo de la escena actual (o null si no hay).</summary>
     public static GrafoWaypoints Actual
@@ -122,6 +129,73 @@ public class GrafoWaypoints : MonoBehaviour
         marcaAbierto = new int[n];
         marcaCerrado = new int[n];
         sello = 0;
+        CalcularZonas();
+    }
+
+    // Numera los grupos de nodos conectados entre sí.
+    private void CalcularZonas()
+    {
+        zona = new int[nodos.Length];
+        for (int i = 0; i < zona.Length; i++) zona[i] = -1;
+
+        Queue<int> cola = new Queue<int>();
+        int siguiente = 0;
+        for (int i = 0; i < nodos.Length; i++)
+        {
+            if (zona[i] >= 0) continue;
+            zona[i] = siguiente;
+            cola.Enqueue(i);
+            while (cola.Count > 0)
+            {
+                List<WaypointNode> vecinos = nodos[cola.Dequeue()].vecinos;
+                for (int k = 0; k < vecinos.Count; k++)
+                {
+                    WaypointNode v = vecinos[k];
+                    if (v == null || !EsMio(v) || zona[v.indice] >= 0) continue;
+                    zona[v.indice] = siguiente;
+                    cola.Enqueue(v.indice);
+                }
+            }
+            siguiente++;
+        }
+    }
+
+    /// <summary>True si se puede ir de un nodo al otro por el grafo.</summary>
+    public bool MismaZona(WaypointNode a, WaypointNode b)
+    {
+        return a != null && b != null && EsMio(a) && EsMio(b) && zona[a.indice] == zona[b.indice];
+    }
+
+    /// <summary>
+    /// El nodo más cercano al que se puede llegar ANDANDO desde p. Al borde de una ladera, el más cercano en línea
+    /// recta puede ser de otra zona. Prueba el nodo más cercano de las zonas más próximas; si ninguno sirve,
+    /// devuelve el más cercano en línea recta.
+    /// </summary>
+    public WaypointNode MasCercanoAlcanzable(Vector3 p)
+    {
+        WaypointNode directo = MasCercano(p);
+        NavMeshHit origen;
+        if (directo == null || !NavMesh.SamplePosition(p, out origen, 5f, NavMesh.AllAreas)) return directo;
+        if (rutaPrueba == null) rutaPrueba = new NavMeshPath();
+
+        zonasProbadas.Clear();
+        WaypointNode candidato = directo;
+        for (int intento = 0; intento < 5 && candidato != null; intento++)
+        {
+            if (NavMesh.CalculatePath(origen.position, candidato.Posicion, NavMesh.AllAreas, rutaPrueba) &&
+                rutaPrueba.status == NavMeshPathStatus.PathComplete) return candidato;
+
+            zonasProbadas.Add(zona[candidato.indice]);
+            candidato = null;
+            float mejorD = float.MaxValue;
+            for (int i = 0; i < nodos.Length; i++)
+            {
+                if (nodos[i] == null || zonasProbadas.Contains(zona[i])) continue;
+                float d = (nodos[i].Posicion - p).sqrMagnitude;
+                if (d < mejorD) { mejorD = d; candidato = nodos[i]; }
+            }
+        }
+        return directo;
     }
 
     public WaypointNode MasCercano(Vector3 p)
