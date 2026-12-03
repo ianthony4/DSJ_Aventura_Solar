@@ -114,4 +114,31 @@ MonoBehaviour:
     minDistance: 10
     maxDistance: 100
     ignoreListenerPause: 0
-  versionAsignacion: 2
+  propulsorJugador:
+    clips:
+    - {fileID: 8300000, guid: e42ca3f7ca72bd13785d11fa59e2a70a, type: 3}
+    volume: 0.7
+    pitchRange: {x: 1, y: 1}
+    spatialBlend: 0
+    minDistance: 5
+    maxDistance: 80
+    ignoreListenerPause: 0
+  musicaMenu:
+    clips:
+    - {fileID: 8300000, guid: 31abd10493f9a9a49a203f64e8f614cc, type: 3}
+    volume: 1
+    pitchRange: {x: 1, y: 1}
+    spatialBlend: 0
+    minDistance: 5
+    maxDistance: 80
+    ignoreListenerPause: 0
+  clicMenu:
+    clips:
+    - {fileID: 8300000, guid: 7427f1ab988e9c542b1686f442d71d10, type: 3}
+    volume: 1
+    pitchRange: {x: 0.97, y: 1.03}
+    spatialBlend: 0
+    minDistance: 5
+    maxDistance: 80
+    ignoreListenerPause: 1
+  versionAsignacion: 3

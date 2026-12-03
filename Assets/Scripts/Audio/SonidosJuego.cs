@@ -17,7 +17,7 @@ using UnityEngine;
 public class SonidosJuego : ScriptableObject
 {
     /// <summary>Cantidad de espacios de sonido (el fondo cuenta uno, tenga o no fondos por planeta).</summary>
-    public const int TotalEspacios = 10;
+    public const int TotalEspacios = 13;
 
     /// <summary>Fondo propio de un planeta.</summary>
     [System.Serializable]
@@ -62,6 +62,14 @@ public class SonidosJuego : ScriptableObject
     public float velocidadReferenciaPasosJugador = 8f;
     [Tooltip("Disparo del arma del jugador. Suena al lanzar una granada.")]
     public AudioCue disparoJugador = new AudioCue { volume = 0.9f, spatialBlend = 0.3f, minDistance = 10f, maxDistance = 100f };
+    [Tooltip("Propulsor (Shift izquierdo). Se repite mientras propulsa. Si el astronauta tiene su propio 'Sonido Propulsion', manda ese.")]
+    public AudioCue propulsorJugador = new AudioCue { volume = 0.7f, spatialBlend = 0f, pitchRange = new Vector2(1f, 1f) };
+
+    [Header("6 · Menús")]
+    [Tooltip("Música del menú principal y de la selección de planetas. Se repite sin parar; no suena en los planetas.")]
+    public AudioCue musicaMenu = new AudioCue { volume = 0.5f, spatialBlend = 0f, pitchRange = new Vector2(1f, 1f) };
+    [Tooltip("Clic. Suena al pulsar cualquier botón o casilla de los menús (menú principal, selección, pausa, victoria y derrota).")]
+    public AudioCue clicMenu = new AudioCue { volume = 0.8f, spatialBlend = 0f, pitchRange = new Vector2(0.97f, 1.03f), ignoreListenerPause = true };
 
     /// <summary>Lo usa el Editor para saber si ya rellenó los espacios nuevos con los archivos de Sounds (no tocar).</summary>
     [HideInInspector] public int versionAsignacion;
@@ -123,6 +131,9 @@ public class SonidosJuego : ScriptableObject
             if (pasosJugador.HasClip) n++;
             if (disparoJugador.HasClip) n++;
             if (impactoJugador.HasClip) n++;
+            if (propulsorJugador.HasClip) n++;
+            if (musicaMenu.HasClip) n++;
+            if (clicMenu.HasClip) n++;
             return n;
         }
     }

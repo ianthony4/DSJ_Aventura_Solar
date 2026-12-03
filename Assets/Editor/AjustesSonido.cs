@@ -18,6 +18,8 @@ using UnityEngine;
 ///   sonido_impacto ......... impacto del proyectil del mortero Y del disparo del jugador (mismo audio)
 ///   movimiento_mortero ..... motor del mortero
 ///   escaneo_dron ........... dron en patrulla            deteccion_dron ...... dron te detecta
+///   propul... .............. propulsor del astronauta (propulsor, propultion_sound...)
+///   musica_menu ............ música del menú principal    clic_menu / click ... clic de los botones
 /// Al asignar: los fondos largos pasan a "Streaming" (no se cargan enteros en memoria) y los sonidos 3D a mono.
 /// </summary>
 [InitializeOnLoad]
@@ -27,7 +29,7 @@ public static class AjustesSonido
     private const string Ruta = "Assets/Resources/SonidosJuego.asset";
     private const string CarpetaSonidos = "Assets/Sounds";
     private const float SegundosParaStreaming = 20f;
-    private const int VersionAsignacion = 2;      // sube cuando se añaden espacios nuevos: se rellenan una vez con los de Sounds
+    private const int VersionAsignacion = 3;      // sube cuando se añaden espacios nuevos: se rellenan una vez con los de Sounds
 
     static AjustesSonido()
     {
@@ -90,7 +92,10 @@ public static class AjustesSonido
                E(a.dronDetecta.HasClip) + "4 · Dron te detecta\n" +
                E(a.pasosJugador.HasClip) + "5 · Pisadas del jugador\n" +
                E(a.disparoJugador.HasClip) + "5 · Disparo del jugador\n" +
-               E(a.impactoJugador.HasClip) + "5 · Impacto del jugador\n\n" +
+               E(a.impactoJugador.HasClip) + "5 · Impacto del jugador\n" +
+               E(a.propulsorJugador.HasClip) + "5 · Propulsor del jugador\n" +
+               E(a.musicaMenu.HasClip) + "6 · Música del menú\n" +
+               E(a.clicMenu.HasClip) + "6 · Clic de los menús\n\n" +
                a.Asignados + " de " + SonidosJuego.TotalEspacios + " asignados. Los vacíos simplemente no suenan.";
     }
 
@@ -138,6 +143,11 @@ public static class AjustesSonido
         llenados += Llenar(a.dronDetecta, Buscar(clips, "deteccion_dron"), usadosEn3D);
         llenados += Llenar(a.pasosJugador, Buscar(clips, "pisadas_jugador"), null);
         llenados += Llenar(a.disparoJugador, Buscar(clips, "disparo_mortero"), null);   // mismo audio que el mortero
+        llenados += Llenar(a.propulsorJugador, Buscar(clips, "propul"), null);
+        llenados += Llenar(a.musicaMenu, Buscar(clips, "musica_menu"), null);
+        List<AudioClip> clic = Buscar(clips, "clic_menu");
+        if (clic.Count == 0) clic = Buscar(clips, "click");
+        llenados += Llenar(a.clicMenu, clic, null);
 
         // Fondo de Mercury (si existen archivos "fondo_mercurio...")
         List<AudioClip> fondosMercurio = Buscar(clips, "fondo_mercurio");
