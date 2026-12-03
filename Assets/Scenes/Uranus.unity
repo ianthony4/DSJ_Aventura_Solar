@@ -1561,10 +1561,6 @@ PrefabInstance:
       propertyPath: m_LocalPosition.z
       value: 306.7
       objectReference: {fileID: 0}
-    - target: {fileID: 3876399292554916941, guid: 755f47ab15f459c41be9e64b52711942, type: 3}
-      propertyPath: monedasParaGanar
-      value: 7
-      objectReference: {fileID: 0}
     - target: {fileID: 4682010082493882968, guid: 755f47ab15f459c41be9e64b52711942, type: 3}
       propertyPath: m_LocalPosition.y
       value: 24.1
